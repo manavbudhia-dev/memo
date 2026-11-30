@@ -1,0 +1,37 @@
+# Builds the pendant firmware on every change to firmware/ and keeps the .uf2 / .hex as a download
+# (Actions -> "Firmware" run -> Artifacts). Also runs the audio encoder test.
+name: Firmware
+
+on:
+  push:
+    paths: ["firmware/**", ".github/workflows/firmware.yml"]
+  pull_request:
+    paths: ["firmware/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tools
+        run: sudo apt-get update -q && sudo apt-get install -y -q gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib ffmpeg
+      - name: Audio encoder test
+        run: ./firmware/test/run.sh
+      - name: Seeed nRF52 core + CMSIS
+        run: |
+          git clone -q --depth 1 https://github.com/Seeed-Studio/Adafruit_nRF52_Arduino /tmp/core
+          git -C /tmp/core submodule update --init --depth 1 libraries/Adafruit_TinyUSB_Arduino libraries/SdFat libraries/Adafruit_nRFCrypto
+          git clone -q --depth 1 --filter=blob:none --sparse --branch 5.7.0 https://github.com/ARM-software/CMSIS_5 /tmp/cmsis
+          git -C /tmp/cmsis sparse-checkout set CMSIS/Core/Include
+      - name: Build
+        run: python3 firmware/tools/build_check.py /tmp/core /tmp/cmsis firmware/memo-pendant /tmp/build 2>&1 | grep -v "is not implemented and will always fail"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: memo-pendant-firmware
+          path: |
+            /tmp/build/memo-pendant.uf2
+            /tmp/build/memo-pendant.hex
