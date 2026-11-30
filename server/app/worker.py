@@ -22,6 +22,12 @@ def _process(mid: int) -> None:
     if not m:
         return
     try:
+        if not m["audio_path"]:                         # typed note: nothing to transcribe
+            db.update(mid, status="summarizing")
+            s = summarize.summarize(m["transcript"] or "", m["created_at"][:10])
+            db.update(mid, status="done", summary=s, duration_sec=0)
+            db.add_tasks(mid, (s or {}).get("action_items", []))
+            return
         db.update(mid, status="transcribing")
         path = m["audio_path"]
         if path.endswith(".omi"):                       # raw BLE audio from the app

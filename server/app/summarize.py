@@ -20,7 +20,8 @@ Return ONLY valid JSON with exactly these keys:
   "decisions": ["..."],
   "action_items": [{{"task": "...", "owner": "who, or empty", "due": "when, as said, or empty",
                     "due_date": "YYYY-MM-DD if you can work it out from the meeting date, else empty"}}],
-  "numbers": ["important amounts, dates, quantities mentioned"]
+  "numbers": ["important amounts, dates, quantities mentioned"],
+  "tags": ["1 to 3 short topic tags, one or two words each, e.g. Client, Budget, Planning"]
 }}
 Use empty lists when something is not mentioned. Do not invent facts.
 The meeting took place on {meeting_date}.
