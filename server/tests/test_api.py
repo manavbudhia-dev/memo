@@ -145,3 +145,45 @@ def test_non_admin_cannot_change_ai(client, monkeypatch):
     assert client.put("/settings/ai", headers=h, json={"model": "x"}).status_code == 403
     assert client.get("/settings/connector", headers=h).json()["enabled"] is False
     client.cookies.clear()
+
+
+def test_notes_workspaces_stats_audio_delete(client, monkeypatch):
+    monkeypatch.setattr(summarize, "_openai", lambda ai, m, s, t: json.dumps({
+        "title": "Typed note", "summary": "x", "key_points": [], "decisions": ["Go with plan B"],
+        "action_items": [{"task": "Call Rahul", "owner": "", "due": "", "due_date": "2099-01-01"}],
+        "numbers": [], "tags": ["Client", "Budget"]}))
+    r = login(client, monkeypatch)
+    h = {"Authorization": "Bearer " + r.json()["token"]}
+    client.cookies.clear()
+    mid = client.post("/notes", headers=h, json={"title": "My note", "text": "Call Rahul about plan B",
+                                                "workspace": "client-calls"}).json()["id"]
+    for _ in range(50):
+        if client.get(f"/meetings/{mid}", headers=h).json()["status"] in ("done", "error"):
+            break
+        time.sleep(0.1)
+    m = client.get(f"/meetings/{mid}", headers=h).json()
+    assert m["status"] == "done" and m["title"] == "My note" and m["tags"] == ["Client", "Budget"]
+    rows = client.get("/meetings?workspace=client-calls", headers=h).json()
+    assert [x["id"] for x in rows] == [mid] and rows[0]["owner"] == "me@gmail.com"
+    assert mid in [x["id"] for x in client.get("/meetings?scope=mine", headers=h).json()]
+    assert mid not in [x["id"] for x in client.get("/meetings?scope=shared", headers=h).json()]
+    # rename + move
+    m = client.patch(f"/meetings/{mid}", headers=h, json={"title": "Renamed", "workspace": "team"}).json()
+    assert m["title"] == "Renamed" and m["workspace"] == "team"
+    st = client.get("/stats?days=7", headers=h).json()
+    assert st["meetings"] >= 1 and st["decisions"] >= 1 and any(u["task"] == "Call Rahul" for u in st["upcoming"])
+    assert client.get(f"/meetings/{mid}/audio", headers=h).status_code == 404      # typed note: no audio
+    ws = client.get("/workspaces", headers=h).json()
+    assert [w["name"] for w in ws][:2] == ["Personal", "Client Calls"]
+    ws2 = client.put("/workspaces", headers=h, json=ws + [{"id": "sales", "name": "Sales", "color": "pink"}]).json()
+    assert ws2[-1]["name"] == "Sales"
+    assert client.put("/workspaces", headers=h, json=[{"id": "Bad Id", "name": "x"}]).status_code == 422
+    assert client.delete(f"/meetings/{mid}", headers=h).json()["deleted"]
+    assert client.get(f"/meetings/{mid}", headers=h).status_code == 404
+
+
+def test_audio_served(client):
+    r = client.post("/upload?source=test", headers=KEY, files={"file": ("b.wav", b"RIFFxxxxWAVE", "audio/wav")})
+    mid = r.json()["id"]
+    a = client.get(f"/meetings/{mid}/audio", headers=KEY)
+    assert a.status_code == 200 and a.headers["content-type"] == "audio/wav" and a.content.startswith(b"RIFF")
