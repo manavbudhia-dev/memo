@@ -1,0 +1,5 @@
+.env
+data/
+__pycache__/
+caddy_data/
+caddy_config/

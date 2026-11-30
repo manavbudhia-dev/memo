@@ -1,0 +1,119 @@
+# Tests the Memo server and deploys it to the Oracle VM on every push to main
+# that touches server/. Also runs by hand: Actions tab -> "Deploy server" -> Run workflow.
+#
+# Repository secrets (Settings -> Secrets and variables -> Actions):
+#   ORACLE_HOST         server IP, e.g. 130.210.51.118
+#   ORACLE_USER         ssh user, e.g. ubuntu
+#   ORACLE_SSH_KEY      private key of a deploy-only key pair (public half in ~/.ssh/authorized_keys)
+#   ORACLE_KNOWN_HOSTS  output of `ssh-keyscan -t ed25519 <ip>` (optional but recommended)
+# Repository variables (optional):
+#   DEPLOY_PATH         folder on the server (default: notes-server, relative to the user's home)
+#   HEALTH_URL          default: https://memo.zealcoder.in/health
+#
+# Never touched by a deploy: .env, data/ (recordings + database + Whisper model), caddy_*/, backups.
+
+name: Deploy server
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "server/**"
+      - ".github/workflows/deploy-server.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-memo-server
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: server/requirements.txt
+      - name: Install (without the heavy Whisper package; tests use the mock transcriber)
+        run: |
+          grep -v '^faster-whisper' requirements.txt > /tmp/req.txt
+          pip install -r /tmp/req.txt pytest
+      - name: Tests
+        run: python -m pytest -q
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      DEPLOY_PATH: ${{ vars.DEPLOY_PATH || 'notes-server' }}
+      HEALTH_URL: ${{ vars.HEALTH_URL || 'https://memo.zealcoder.in/health' }}
+      TARGET: ${{ secrets.ORACLE_USER }}@${{ secrets.ORACLE_HOST }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check secrets
+        env:
+          HOST: ${{ secrets.ORACLE_HOST }}
+          USER_: ${{ secrets.ORACLE_USER }}
+          KEY: ${{ secrets.ORACLE_SSH_KEY }}
+        run: |
+          missing=""
+          [ -n "$HOST" ] || missing="$missing ORACLE_HOST"
+          [ -n "$USER_" ] || missing="$missing ORACLE_USER"
+          [ -n "$KEY" ] || missing="$missing ORACLE_SSH_KEY"
+          if [ -n "$missing" ]; then echo "::error::Missing repository secrets:$missing"; exit 1; fi
+
+      - name: Set up SSH
+        env:
+          KEY: ${{ secrets.ORACLE_SSH_KEY }}
+          KNOWN: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+          HOST: ${{ secrets.ORACLE_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          if [ -n "$KNOWN" ]; then
+            printf '%s\n' "$KNOWN" > ~/.ssh/known_hosts
+          else
+            echo "::warning::ORACLE_KNOWN_HOSTS not set; trusting the server's key on first sight."
+            ssh-keyscan -t ed25519 "$HOST" > ~/.ssh/known_hosts 2>/dev/null
+          fi
+          printf 'Host oracle\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/deploy_key\n  IdentitiesOnly yes\n  ServerAliveInterval 30\n' \
+            "$HOST" "${{ secrets.ORACLE_USER }}" > ~/.ssh/config
+
+      - name: Check the server is ready
+        run: |
+          ssh oracle "test -f '$DEPLOY_PATH/.env' || { echo '::error::$DEPLOY_PATH/.env not found on the server'; exit 1; }
+                      docker compose version >/dev/null"
+
+      - name: Upload code
+        run: |
+          rsync -az --delete --itemize-changes \
+            --exclude '/.env' --exclude '/.env.*' --exclude '/data/' \
+            --exclude '/caddy_data/' --exclude '/caddy_config/' \
+            --exclude '/backups/' --exclude '*.bak*' --exclude '/docker-compose.override.yml' \
+            --exclude '__pycache__/' --exclude '.pytest_cache/' \
+            server/ "oracle:$DEPLOY_PATH/"
+
+      - name: Rebuild and restart
+        run: |
+          ssh oracle "cd '$DEPLOY_PATH' && docker compose up -d --build notes && docker image prune -f >/dev/null"
+
+      - name: Health check
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS --max-time 10 "$HEALTH_URL"; then echo; echo "Deployed ✓"; exit 0; fi
+            sleep 6
+          done
+          echo "::error::$HEALTH_URL did not answer after 3 minutes"
+          ssh oracle "cd '$DEPLOY_PATH' && docker compose logs --tail 80 notes"
+          exit 1

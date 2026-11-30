@@ -1,0 +1,15 @@
+# Free HTTPS certificate from Let's Encrypt, renewed automatically.
+# Needs: DNS A record memo.zealcoder.in -> this server's public IP, ports 80 + 443 open.
+memo.zealcoder.in {
+	encode gzip
+	request_body {
+		max_size 210MB
+	}
+	reverse_proxy notes:8000 {
+		# long uploads / AI answers
+		transport http {
+			read_timeout 10m
+			write_timeout 10m
+		}
+	}
+}

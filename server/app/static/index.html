@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#F6F5F1">
+<title>Memo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='9' fill='%231F1F1D'/><text x='16' y='22' font-size='16' text-anchor='middle' fill='white' font-family='sans-serif' font-weight='700'>M</text></svg>">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  /* Everything is sized in rem, so the "Text size" setting scales the whole page. */
+  :root { --bg:#F6F5F1; --card:#fff; --text:#1A1A18; --muted:#55544E; --border:#DDDCD4; --red:#C0392B; --green:#21794A;
+          --green-bg:#E7F4EC; --amber-bg:#FFF4DC; --red-bg:#FCEAE8; --focus:#2D6CDF; font-size:18px; }
+  html.size-l { font-size:21px; } html.size-xl { font-size:24px; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:1rem/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",sans-serif; }
+  a { color:inherit; }
+  :focus-visible { outline:3px solid var(--focus); outline-offset:3px; border-radius:10px; }
+  .hidden { display:none !important; }
+  .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+
+  header { background:var(--card); border-bottom:1px solid var(--border); position:sticky; top:0; z-index:5; }
+  .bar { max-width:880px; margin:0 auto; display:flex; align-items:center; gap:.6rem; padding:.6rem 1rem; }
+  .logo { width:2.1rem; height:2.1rem; border-radius:.6rem; background:var(--text); color:#fff; display:grid; place-items:center; font-weight:800; flex:none; }
+  .brand { font-weight:800; font-size:1.15rem; margin-right:auto; text-decoration:none; display:flex; gap:.5rem; align-items:center; }
+  nav { display:flex; gap:.25rem; }
+  nav a { text-decoration:none; padding:.5rem .8rem; border-radius:.8rem; color:var(--muted); display:flex; gap:.4rem; align-items:center; font-weight:600; white-space:nowrap; }
+  nav a .i { font-size:1.15rem; }
+  nav a.on { background:var(--text); color:#fff; }
+
+  main { max-width:880px; margin:0 auto; padding:1.4rem 1rem 6rem; }
+  h1 { font-size:1.7rem; line-height:1.25; margin:.2rem 0 1rem; }
+  h2 { font-size:1.15rem; margin:0 0 .5rem; }
+  p { margin:.4rem 0; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:1.1rem; padding:1.1rem 1.2rem; margin-bottom:.9rem; }
+  .muted { color:var(--muted); }
+  .small { font-size:.9rem; }
+  .row { display:flex; justify-content:space-between; gap:.8rem; align-items:center; flex-wrap:wrap; }
+  ul { margin:.3rem 0 0; padding-left:1.3rem; } li { margin:.25rem 0; }
+
+  button, .btn { font:inherit; font-weight:700; border:0; border-radius:999px; min-height:3rem; padding:.7rem 1.4rem;
+    background:var(--text); color:#fff; cursor:pointer; text-decoration:none; display:inline-flex; gap:.5rem; align-items:center; justify-content:center; }
+  button.sec, .btn.sec { background:#fff; color:var(--text); border:2px solid var(--border); }
+  button.link { background:none; color:var(--text); border:0; padding:.4rem .2rem; min-height:auto; text-decoration:underline; font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  input, select { width:100%; font:inherit; padding:.8rem .9rem; border:2px solid var(--border); border-radius:.8rem; background:#fff; color:var(--text); margin-top:.35rem; }
+  input:focus, select:focus { border-color:var(--focus); outline:none; }
+  label { display:block; margin-top:1rem; font-weight:600; }
+
+  .banner { border-radius:1rem; padding:1rem 1.1rem; margin-bottom:.9rem; display:flex; gap:.8rem; align-items:flex-start; }
+  .banner .i { font-size:1.4rem; line-height:1.2; }
+  .banner.info { background:var(--amber-bg); } .banner.ok { background:var(--green-bg); } .banner.err { background:var(--red-bg); }
+  .spin { width:1.3rem; height:1.3rem; border:3px solid #0002; border-top-color:var(--text); border-radius:50%; animation:spin 1s linear infinite; flex:none; margin-top:.15rem; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .spin { animation:none; } }
+
+  .tiles { display:grid; grid-template-columns:repeat(auto-fit,minmax(13rem,1fr)); gap:.9rem; margin-bottom:1.6rem; }
+  .tile { display:block; text-decoration:none; background:var(--card); border:2px solid var(--border); border-radius:1.2rem; padding:1.3rem; }
+  .tile:hover { border-color:var(--text); }
+  .tile .i { font-size:2.2rem; display:block; margin-bottom:.4rem; }
+  .tile b { font-size:1.2rem; display:block; }
+
+  a.item { display:block; text-decoration:none; }
+  a.item:hover { border-color:#b9b8b0; }
+  .chip { font-size:.85rem; font-weight:700; padding:.2rem .7rem; border-radius:999px; background:var(--amber-bg); white-space:nowrap; }
+  .chip.error { background:var(--red-bg); color:var(--red); }
+
+  .chat { display:flex; flex-direction:column; gap:.7rem; }
+  .msg { max-width:85%; padding:.8rem 1rem; border-radius:1.1rem; white-space:pre-wrap; }
+  .msg.me { align-self:flex-end; background:var(--text); color:#fff; }
+  .msg.ai { align-self:flex-start; background:#fff; border:1px solid var(--border); }
+  .suggest { display:grid; gap:.6rem; margin:.8rem 0 1.2rem; }
+  .suggest button { justify-content:flex-start; text-align:left; background:#fff; color:var(--text); border:2px solid var(--border); font-weight:600; border-radius:1rem; }
+  .composer { position:sticky; bottom:0; background:var(--bg); padding:.8rem 0; display:flex; gap:.6rem; }
+  .composer input { margin:0; }
+
+  .task { display:flex; gap:1rem; align-items:center; }
+  .tick { width:2.6rem; height:2.6rem; min-height:auto; flex:none; border-radius:50%; border:3px solid var(--muted); background:#fff; padding:0; color:#fff; font-size:1.2rem; }
+  .tick.done { background:var(--green); border-color:var(--green); }
+  .done-text { text-decoration:line-through; color:var(--muted); }
+  .due-late { color:var(--red); font-weight:700; } .due-soon { font-weight:700; }
+
+  .drop { display:block; border:3px dashed var(--border); border-radius:1.2rem; padding:2.5rem 1rem; text-align:center; background:#fff; }
+  .drop.over { border-color:var(--text); }
+  .drop .i { font-size:3rem; display:block; }
+  .seg { display:flex; gap:.5rem; flex-wrap:wrap; }
+  .seg button { background:#fff; color:var(--text); border:2px solid var(--border); }
+  .seg button.on { background:var(--text); color:#fff; border-color:var(--text); }
+  .providers { display:grid; grid-template-columns:repeat(auto-fit,minmax(10rem,1fr)); gap:.6rem; margin-top:.5rem; }
+  .providers button { background:#fff; color:var(--text); border:2px solid var(--border); border-radius:1rem; flex-direction:column; padding:.8rem; }
+  .providers button.on { border-color:var(--text); box-shadow:inset 0 0 0 1px var(--text); }
+  .providers small { font-weight:400; color:var(--muted); font-size:.8rem; }
+  code.url { display:block; word-break:break-all; background:var(--bg); padding:.7rem .8rem; border-radius:.7rem; margin:.5rem 0; font-size:.85rem; }
+  ol.steps { padding-left:1.4rem; } ol.steps li { margin:.5rem 0; }
+  details summary { cursor:pointer; font-weight:700; padding:.4rem 0; }
+  .avatar { width:3.2rem; height:3.2rem; border-radius:50%; }
+  .transcript { white-space:pre-wrap; max-height:28rem; overflow:auto; }
+
+  .login { max-width:26rem; margin:10vh auto; text-align:center; padding:1rem; }
+  .login .logo { width:4rem; height:4rem; font-size:2rem; border-radius:1.1rem; margin:0 auto 1rem; }
+  .login h1 { font-size:2.1rem; margin-bottom:.4rem; }
+
+  /* phones: menu moves to the bottom, like an app */
+  @media (max-width: 720px) {
+    nav { position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--border); justify-content:space-around; padding:.3rem .2rem calc(.3rem + env(safe-area-inset-bottom)); z-index:6; }
+    nav a { flex-direction:column; gap:.05rem; font-size:.75rem; padding:.35rem .4rem; border-radius:.7rem; flex:1; }
+    nav a .i { font-size:1.4rem; }
+    .composer { bottom:4.6rem; }
+    .msg { max-width:92%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ sign in ============ -->
+<div id="login" class="login hidden">
+  <div class="logo">M</div>
+  <h1>Memo</h1>
+  <p class="muted">Your meeting notes, written for you.</p>
+  <div class="card" style="margin-top:1.5rem">
+    <p style="margin-bottom:1rem"><b>Sign in with your Google account</b></p>
+    <div id="gbtn" style="display:flex;justify-content:center;min-height:44px"></div>
+    <p id="loginErr" class="err" style="color:var(--red);margin-top:1rem"></p>
+  </div>
+  <p class="muted small">Can't sign in? Ask the person who set up Memo to add your email.</p>
+</div>
+
+<!-- ============ app ============ -->
+<div id="shell" class="hidden">
+  <header>
+    <div class="bar">
+      <a class="brand" href="#/home"><span class="logo">M</span>Memo</a>
+      <nav aria-label="Main menu">
+        <a href="#/home" data-r="home"><span class="i" aria-hidden="true">🏠</span>Home</a>
+        <a href="#/meetings" data-r="meetings"><span class="i" aria-hidden="true">📋</span>Meetings</a>
+        <a href="#/ask" data-r="ask"><span class="i" aria-hidden="true">💬</span>Ask</a>
+        <a href="#/todo" data-r="todo"><span class="i" aria-hidden="true">✅</span>To-do</a>
+        <a href="#/settings" data-r="settings"><span class="i" aria-hidden="true">⚙️</span>Settings</a>
+      </nav>
+    </div>
+  </header>
+  <main id="view" tabindex="-1"></main>
+</div>
+
+<script>
+"use strict";
+// ================================================================ helpers
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const view = () => $("#view");
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+/** Runs fn only after `wait` ms of quiet. .flush() runs a pending call now. */
+function debounce(fn, wait) {
+  let t = null, args = null;
+  const d = (...a) => { args = a; clearTimeout(t); t = setTimeout(() => { t = null; fn(...args); }, wait); };
+  d.flush = () => { if (t) { clearTimeout(t); t = null; fn(...args); } };
+  return d;
+}
+
+/** Turns technical errors into plain words. */
+function friendly(e) {
+  if (e?.name === "TypeError") return "Can't reach Memo right now. Please check your internet and try again.";
+  if (e?.status >= 500) return "Something went wrong on our side. Please try again in a minute.";
+  return e?.message || "Something went wrong. Please try again.";
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, {
+    credentials: "same-origin", ...opts,
+    headers: { "X-Memo-Client": "web", ...(opts.body && !(opts.body instanceof FormData) ? { "Content-Type": "application/json" } : {}), ...(opts.headers || {}) },
+  });
+  if (res.status === 401 && !path.startsWith("/auth/")) { showLogin(); throw Object.assign(new Error("Please sign in again."), { status: 401 }); }
+  const text = await res.text();
+  let data = null; try { data = text ? JSON.parse(text) : null; } catch { data = text; }
+  if (!res.ok) throw Object.assign(new Error((data && data.detail) || `Error ${res.status}`), { status: res.status });
+  return data;
+}
+
+const DAY = 86400000;
+function when(iso) {
+  const d = new Date(iso), now = new Date();
+  const days = Math.round((new Date(now.toDateString()) - new Date(d.toDateString())) / DAY);
+  const time = d.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  if (days === 0) return `Today, ${time}`;
+  if (days === 1) return `Yesterday, ${time}`;
+  return d.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) + `, ${time}`;
+}
+const pretty = (d) => (/^\d{4}-\d{2}-\d{2}$/.test(d || "") ? new Date(...d.split("-").map((x, i) => +x - (i === 1 ? 1 : 0))).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : d);
+const mins = (sec) => (sec ? ` · ${Math.max(1, Math.round(sec / 60))} min` : "");
+function dueText(t) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(t.due_date || "")) return t.due ? { text: `Due: ${t.due}`, cls: "" } : null;
+  const [y, m, dd] = t.due_date.split("-").map(Number);
+  const days = Math.round((new Date(y, m - 1, dd) - new Date(new Date().toDateString())) / DAY);
+  if (t.done) return { text: "", cls: "" };
+  if (days < 0) return { text: `Late (was due ${new Date(y, m - 1, dd).toLocaleDateString(undefined, { day: "numeric", month: "short" })})`, cls: "due-late" };
+  if (days === 0) return { text: "Due today", cls: "due-soon" };
+  if (days === 1) return { text: "Due tomorrow", cls: "due-soon" };
+  return { text: "Due " + new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }), cls: "" };
+}
+const STATUS = { queued: "Waiting to start", transcribing: "Writing notes…", summarizing: "Almost ready…", error: "Couldn't make notes" };
+const banner = (kind, icon, html) => `<div class="banner ${kind}" role="status">${icon === "spin" ? '<span class="spin" aria-hidden="true"></span>' : `<span class="i" aria-hidden="true">${icon}</span>`}<div>${html}</div></div>`;
+
+// ================================================================ text size
+function setSize(s) {
+  document.documentElement.classList.remove("size-l", "size-xl");
+  if (s !== "m") document.documentElement.classList.add("size-" + s);
+  store.set("memo_text", s);
+}
+setSize(store.get("memo_text") || "m");
+
+// ================================================================ sign in
+let me = null, gsiReady = false;
+
+async function boot() {
+  try { me = await api("/auth/me"); showShell(); } catch { showLogin(); }
+}
+
+async function showLogin() {
+  me = null; stopTimers();
+  $("#shell").classList.add("hidden");
+  $("#login").classList.remove("hidden");
+  let cfg = {};
+  try { cfg = await (await fetch("/auth/config")).json(); } catch { $("#loginErr").textContent = friendly({ name: "TypeError" }); return; }
+  if (!cfg.google_client_id) { $("#loginErr").textContent = "Sign-in isn't set up yet (GOOGLE_CLIENT_ID is missing on the server)."; return; }
+  const init = () => {
+    if (!window.google?.accounts?.id) return setTimeout(init, 200);
+    if (!gsiReady) { google.accounts.id.initialize({ client_id: cfg.google_client_id, callback: onGoogle, auto_select: true }); gsiReady = true; }
+    google.accounts.id.renderButton($("#gbtn"), { theme: "filled_black", size: "large", shape: "pill", text: "signin_with", width: 280 });
+    google.accounts.id.prompt();
+  };
+  init();
+}
+
+async function onGoogle(resp) {
+  $("#loginErr").textContent = "";
+  try {
+    me = (await api("/auth/google", { method: "POST", body: JSON.stringify({ id_token: resp.credential }) })).user;
+    showShell();
+  } catch (e) {
+    $("#loginErr").textContent = e.status === 403 ? "This Google account isn't on the list yet. Ask the person who set up Memo to add it." : friendly(e);
+  }
+}
+
+function showShell() {
+  $("#login").classList.add("hidden");
+  $("#shell").classList.remove("hidden");
+  route();
+}
+
+// ================================================================ pages
+let timers = [];
+const stopTimers = () => { timers.forEach(clearInterval); timers = []; };
+
+function route() {
+  if (!me) return;
+  stopTimers();
+  const [, page = "home", arg] = location.hash.split("/");
+  const active = page === "meeting" ? "meetings" : page === "upload" ? "home" : page;
+  document.querySelectorAll("nav a").forEach((a) => {
+    a.classList.toggle("on", a.dataset.r === active);
+    if (a.dataset.r === active) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  });
+  const pages = { home: Home, meetings: Meetings, meeting: () => Meeting(+arg), ask: Ask, todo: Todo, upload: Upload, settings: Settings };
+  (pages[page] || Home)();
+  window.scrollTo(0, 0);
+}
+window.addEventListener("hashchange", route);
+
+const meetingCard = (m) => `
+  <a class="card item" href="#/meeting/${m.id}">
+    <div class="row"><h2 style="margin:0">${esc(m.title || (m.status === "done" ? "Meeting" : "New recording"))}</h2>
+    ${m.status !== "done" ? `<span class="chip ${m.status}">${STATUS[m.status] || esc(m.status)}</span>` : ""}</div>
+    <div class="muted">${when(m.created_at)}${mins(m.duration_sec)}</div>
+  </a>`;
+
+// ---------------------------------------------------------------- home
+async function Home() {
+  const hour = new Date().getHours();
+  const hello = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+  view().innerHTML = `<h1>${hello}${me.name && me.email !== "api-key" ? ", " + esc(me.name.split(" ")[0]) : ""} 👋</h1>
+    <div class="tiles">
+      <a class="tile" href="#/ask"><span class="i" aria-hidden="true">💬</span><b>Ask a question</b><span class="muted">"What did the client say about the budget?"</span></a>
+      <a class="tile" href="#/todo"><span class="i" aria-hidden="true">✅</span><b>My to-do list</b><span class="muted" id="todoCount">Loading…</span></a>
+      <a class="tile" href="#/upload"><span class="i" aria-hidden="true">➕</span><b>Add a recording</b><span class="muted">From your phone or computer</span></a>
+    </div>
+    <div class="row"><h2>Latest meetings</h2><a href="#/meetings" class="muted">See all →</a></div>
+    <div id="recent"><p class="muted">Loading…</p></div>`;
+  try {
+    const [rows, tasks] = await Promise.all([api("/meetings?limit=3"), api("/tasks?done=0")]);
+    $("#todoCount") && ($("#todoCount").textContent = tasks.length ? `${tasks.length} thing${tasks.length > 1 ? "s" : ""} to do` : "Nothing to do 🎉");
+    $("#recent") && ($("#recent").innerHTML = rows.length ? rows.map(meetingCard).join("")
+      : `<div class="card"><p>No meetings yet.</p><p class="muted">Record one with the pendant and the Memo phone app, or <a href="#/upload">add a recording</a>.</p></div>`);
+  } catch (e) { $("#recent") && ($("#recent").innerHTML = banner("err", "⚠️", esc(friendly(e)))); }
+}
+
+// ---------------------------------------------------------------- meetings
+function Meetings() {
+  view().innerHTML = `<h1>Meetings</h1>
+    <label for="q" class="sr">Search meetings</label>
+    <input id="q" type="search" placeholder="🔍  Search, e.g. budget, Rahul, invoice" autocomplete="off">
+    <div id="mList" style="margin-top:1rem"></div>`;
+  let ctrl = null, rows = [];
+  const load = async () => {
+    ctrl?.abort(); ctrl = new AbortController();
+    const q = $("#q")?.value.trim() || "";
+    try {
+      rows = await api(`/meetings?limit=100&q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
+      $("#mList").innerHTML = rows.length ? rows.map(meetingCard).join("")
+        : `<p class="muted">${q ? `No meetings mention "${esc(q)}".` : "No meetings yet."}</p>`;
+    } catch (e) { if (e.name !== "AbortError" && $("#mList")) $("#mList").innerHTML = banner("err", "⚠️", esc(friendly(e))); }
+  };
+  $("#q").addEventListener("input", debounce(load, 350));
+  load();
+  timers.push(setInterval(() => { if (rows.some((m) => !["done", "error"].includes(m.status))) load(); }, 8000));
+}
+
+function notesAsText(m) {
+  const s = m.summary || {};
+  const sec = (title, items) => (items?.length ? [`\n${title}:`, ...items.map((x) => "• " + x)] : []);
+  return [`${s.title || "Meeting"} (${when(m.created_at)})`, s.summary || "",
+    ...sec("To do", (s.action_items || []).map((a) => [a.task, a.owner, a.due_date || a.due].filter(Boolean).join(" – "))),
+    ...sec("Important points", s.key_points), ...sec("Decisions", s.decisions), ...sec("Numbers and dates", s.numbers),
+    "\nFull conversation:", m.transcript || ""].join("\n");
+}
+
+async function Meeting(id, quiet) {
+  if (!quiet) view().innerHTML = `<button class="sec" onclick="history.length > 1 ? history.back() : location.hash='#/meetings'">← Back</button><p class="muted">Loading…</p>`;
+  let m;
+  try { m = await api(`/meetings/${id}`); } catch (e) { view().innerHTML = `<a class="btn sec" href="#/meetings">← Back</a>` + banner("err", "⚠️", esc(friendly(e))); return; }
+  const s = m.summary || {};
+  const list = (icon, title, items) => items?.length ? `<div class="card"><h2>${icon} ${title}</h2><ul>${items.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>` : "";
+  const busy = !["done", "error"].includes(m.status);
+  view().innerHTML = `<button class="sec" id="back">← Back</button>
+    <h1 style="margin-top:1rem">${esc(s.title || (busy ? "New recording" : "Meeting"))}</h1>
+    <p class="muted">${when(m.created_at)}${mins(m.duration_sec)}</p>
+    ${busy ? banner("info", "spin", "<b>We're writing the notes.</b><br>This usually takes a few minutes. This page updates by itself.") : ""}
+    ${m.status === "error" ? banner("err", "⚠️", "<b>Sorry, we couldn't make notes from this recording.</b><br>Try adding it again. If it keeps happening, tell the person who set up Memo.") : ""}
+    ${s.summary ? `<div class="card"><h2>📝 In short</h2><p>${esc(s.summary)}</p></div>` : ""}
+    ${list("✅", "To do", (s.action_items || []).map((a) => [a.task, a.owner && `(${a.owner})`, (a.due_date || a.due) && `– by ${pretty(a.due_date || a.due)}`].filter(Boolean).join(" ")))}
+    ${list("⭐", "Important points", s.key_points)}${list("🤝", "Decisions", s.decisions)}${list("🔢", "Numbers and dates", s.numbers)}
+    ${m.status === "done" && !s.summary ? banner("info", "ℹ️", "Only the conversation is available. Short notes appear here once the assistant is switched on in Settings.") : ""}
+    ${m.transcript ? `<div class="row" style="justify-content:flex-start;margin:1rem 0">
+        <button id="copy">📋 Copy notes</button><button class="sec" id="showT">Show full conversation</button></div>
+      <p class="muted small">Copied notes can be pasted into Claude, ChatGPT, WhatsApp or email.</p>
+      <div class="card hidden" id="tBox"><h2>💬 Full conversation</h2><div class="transcript">${esc(m.transcript)}</div></div>` : ""}`;
+  $("#back").onclick = () => (location.hash = "#/meetings");
+  if (m.transcript) {
+    $("#copy").onclick = async () => { await navigator.clipboard.writeText(notesAsText(m)); $("#copy").textContent = "✓ Copied"; };
+    $("#showT").onclick = () => { const hide = $("#tBox").classList.toggle("hidden"); $("#showT").textContent = hide ? "Show full conversation" : "Hide full conversation"; };
+  }
+  if (busy && !timers.length) timers.push(setInterval(() => Meeting(id, true), 8000));
+  if (!busy) stopTimers();
+}
+
+// ---------------------------------------------------------------- ask
+const chatHistory = [];
+async function Ask() {
+  view().innerHTML = `<div class="row"><h1>Ask</h1><button class="link hidden" id="reset">Start over</button></div>
+    <div id="aiOff"></div><div class="chat" id="chat" aria-live="polite"></div>
+    <div class="composer"><label for="ask" class="sr">Your question</label>
+      <input id="ask" placeholder="Type your question…" autocomplete="off"><button id="send">Ask</button></div>`;
+  const examples = ["What did we decide in the last meeting?", "What do I need to do this week?", "Did anyone mention a price or budget?"];
+  const draw = () => {
+    $("#reset").classList.toggle("hidden", !chatHistory.length);
+    $("#chat").innerHTML = chatHistory.length
+      ? chatHistory.map((t) => `<div class="msg ${t.role === "user" ? "me" : "ai"}">${esc(t.content)}</div>`).join("") + ($("#send").disabled ? `<div class="msg ai muted">Thinking…</div>` : "")
+      : `<p class="muted">Ask anything about your meetings. Tap an example to try it:</p>
+         <div class="suggest">${examples.map((x) => `<button data-q="${esc(x)}">💬 ${esc(x)}</button>`).join("")}</div>`;
+    document.querySelectorAll(".suggest button").forEach((b) => (b.onclick = () => send(b.dataset.q)));
+    window.scrollTo(0, document.body.scrollHeight);
+  };
+  const send = async (text) => {
+    const q = (text ?? $("#ask").value).trim();
+    if (!q || $("#send").disabled) return;
+    const history = chatHistory.filter((t) => !t.error).slice(-12).map(({ role, content }) => ({ role, content }));
+    chatHistory.push({ role: "user", content: q });
+    $("#ask").value = ""; $("#send").disabled = true; draw();
+    try {
+      chatHistory.push({ role: "assistant", content: (await api("/ask", { method: "POST", body: JSON.stringify({ question: q, history }) })).answer });
+    } catch (e) { chatHistory.push({ role: "assistant", content: "Sorry, I couldn't answer that. " + friendly(e), error: true }); }
+    if ($("#send")) { $("#send").disabled = false; draw(); $("#ask").focus(); }
+  };
+  $("#send").onclick = () => send();
+  $("#ask").onkeydown = (e) => { if (e.key === "Enter") send(); };
+  $("#reset").onclick = () => { chatHistory.length = 0; draw(); };
+  draw();
+  api("/settings/ai").then((a) => {
+    if (!a.ready && $("#aiOff")) $("#aiOff").innerHTML = banner("info", "ℹ️", me.is_admin
+      ? `<b>The assistant isn't switched on yet.</b><br><a href="#/settings">Set it up in Settings →</a>`
+      : `<b>The assistant isn't switched on yet.</b><br>Ask the person who set up Memo to turn it on.`);
+  }).catch(() => {});
+}
+
+// ---------------------------------------------------------------- to-do
+async function Todo() {
+  view().innerHTML = `<h1>To-do</h1><p class="muted">Things to do from your meetings. Tap the circle when it's done.</p><div id="tList"><p class="muted">Loading…</p></div>`;
+  let tasks = [], showDone = false;
+  const draw = () => {
+    const row = (t) => { const d = dueText(t);
+      return `<div class="card task"><button class="tick ${t.done ? "done" : ""}" data-id="${t.id}" aria-label="${t.done ? "Mark as not done" : "Mark as done"}: ${esc(t.task)}">${t.done ? "✓" : ""}</button>
+      <div><div class="${t.done ? "done-text" : ""}" style="font-weight:600">${esc(t.task)}</div>
+      <div class="small muted">${d?.text ? `<span class="${d.cls}">${esc(d.text)}</span> · ` : ""}${t.owner ? esc(t.owner) + " · " : ""}<a href="#/meeting/${t.meeting_id}">from meeting</a></div></div></div>`; };
+    const open = tasks.filter((t) => !t.done), done = tasks.filter((t) => t.done);
+    $("#tList").innerHTML = (open.length ? open.map(row).join("") : banner("ok", "🎉", "<b>All done!</b> Nothing left to do.")) +
+      (done.length ? `<button class="link" id="toggleDone">${showDone ? "Hide" : "Show"} finished (${done.length})</button>` + (showDone ? done.map(row).join("") : "") : "");
+    document.querySelectorAll(".tick").forEach((b) => (b.onclick = () => toggle(+b.dataset.id)));
+    $("#toggleDone") && ($("#toggleDone").onclick = () => { showDone = !showDone; draw(); });
+  };
+  const toggle = async (id) => {
+    const t = tasks.find((x) => x.id === id); t.done = t.done ? 0 : 1; draw();
+    try { await api(`/tasks/${id}`, { method: "PATCH", body: JSON.stringify({ done: !!t.done }) }); }
+    catch (e) { t.done = t.done ? 0 : 1; draw(); $("#tList").insertAdjacentHTML("afterbegin", banner("err", "⚠️", esc(friendly(e)))); }
+  };
+  try { tasks = await api("/tasks"); draw(); } catch (e) { $("#tList").innerHTML = banner("err", "⚠️", esc(friendly(e))); }
+}
+
+// ---------------------------------------------------------------- add a recording
+function Upload() {
+  view().innerHTML = `<a class="btn sec" href="#/home">← Back</a><h1 style="margin-top:1rem">Add a recording</h1>
+    <p class="muted">Pick an audio or voice-note file. We'll write the notes for you.</p>
+    <label class="drop" id="drop"><input type="file" id="file" class="sr" accept="audio/*,video/*,.omi,.opus,.amr">
+      <span class="i" aria-hidden="true">🎙️</span><span class="btn" style="margin:.8rem 0">Choose a file</span>
+      <div class="muted small">or drag it here · up to 200 MB</div></label>
+    <div id="uMsg" style="margin-top:1rem"></div>`;
+  const go = async (f) => {
+    if (!f) return;
+    const fd = new FormData(); fd.append("file", f);
+    $("#uMsg").innerHTML = banner("info", "spin", `Sending <b>${esc(f.name)}</b>… please keep this page open.`);
+    try {
+      const r = await api("/upload?source=dashboard", { method: "POST", body: fd });
+      $("#uMsg").innerHTML = banner("ok", "✅", `<b>Got it!</b> The notes will be ready in a few minutes.<br><a href="#/meeting/${r.id}">Open this meeting →</a>`);
+    } catch (e) {
+      $("#uMsg").innerHTML = banner("err", "⚠️", e.status === 400 ? "This file type isn't supported. Please choose an audio file (like mp3, m4a or a WhatsApp voice note)." : esc(friendly(e)));
+    }
+  };
+  $("#file").onchange = (e) => go(e.target.files[0]);
+  const d = $("#drop");
+  d.ondragover = (e) => { e.preventDefault(); d.classList.add("over"); };
+  d.ondragleave = () => d.classList.remove("over");
+  d.ondrop = (e) => { e.preventDefault(); d.classList.remove("over"); go(e.dataTransfer.files[0]); };
+}
+
+// ---------------------------------------------------------------- settings
+const PROVIDERS = [
+  { id: "groq", name: "Groq", note: "Fast, has a free tier", provider: "openai", base_url: "https://api.groq.com/openai/v1" },
+  { id: "openrouter", name: "OpenRouter", note: "Many models, one key", provider: "openai", base_url: "https://openrouter.ai/api/v1" },
+  { id: "gemini", name: "Google Gemini", note: "Google AI Studio key", provider: "openai", base_url: "https://generativelanguage.googleapis.com/v1beta/openai" },
+  { id: "openai", name: "OpenAI", note: "ChatGPT's company", provider: "openai", base_url: "https://api.openai.com/v1" },
+  { id: "anthropic", name: "Anthropic", note: "Claude", provider: "anthropic", base_url: "https://api.anthropic.com" },
+  { id: "custom", name: "Other", note: "Any OpenAI-compatible URL", provider: "openai", base_url: "" },
+];
+
+async function Settings() {
+  const size = store.get("memo_text") || "m";
+  view().innerHTML = `<h1>Settings</h1>
+    <div class="card"><h2>Your account</h2>
+      <div class="row" style="justify-content:flex-start">${me.picture ? `<img class="avatar" src="${esc(me.picture)}" alt="">` : ""}
+        <div><b>${esc(me.name)}</b><div class="muted">${esc(me.email)}</div></div></div>
+      <button class="sec" id="logout" style="margin-top:1rem">Sign out</button></div>
+    <div class="card"><h2>Text size</h2><p class="muted">Make everything bigger and easier to read.</p>
+      <div class="seg" role="group" aria-label="Text size">
+        <button data-s="m" class="${size === "m" ? "on" : ""}">Normal</button>
+        <button data-s="l" class="${size === "l" ? "on" : ""}" style="font-size:1.15rem">Large</button>
+        <button data-s="xl" class="${size === "xl" ? "on" : ""}" style="font-size:1.3rem">Extra large</button></div></div>
+    <div id="admin"></div>`;
+  $("#logout").onclick = async () => {
+    await api("/auth/logout", { method: "POST" }).catch(() => {});
+    if (window.google?.accounts?.id) google.accounts.id.disableAutoSelect();
+    showLogin();
+  };
+  document.querySelectorAll(".seg button").forEach((b) => (b.onclick = () => {
+    setSize(b.dataset.s); document.querySelectorAll(".seg button").forEach((x) => x.classList.toggle("on", x === b));
+  }));
+  if (me.is_admin) AdminSettings();
+}
+
+async function AdminSettings() {
+  $("#admin").innerHTML = `<h2 style="margin:1.6rem 0 .6rem">For the admin</h2>
+    <div class="card" id="aiCard"><div class="row"><h2>🤖 Assistant (AI service)</h2><span id="saveState" class="muted small" role="status"></span></div>
+      <p class="muted">Writes the short notes and answers questions. Changes save by themselves; phones pick them up within a minute.</p>
+      <div id="aiStatus"></div>
+      <p style="margin-top:1rem"><b>1. Pick a service</b></p><div class="providers" id="prov"></div>
+      <div id="aiForm" class="hidden">
+        <label for="api_key">2. Paste your key <span id="keyHint" class="muted small"></span></label>
+        <input id="api_key" type="password" placeholder="Paste key here (leave empty to keep the saved one)" autocomplete="new-password">
+        <label for="model">3. Model name</label>
+        <input id="model" placeholder="Copy the exact model name from the service's website" autocomplete="off">
+        <details style="margin-top:1rem"><summary>More options</summary>
+          <label for="base_url">Web address (base URL)</label><input id="base_url" autocomplete="off">
+          <label for="summary_language">Language for notes</label><input id="summary_language" placeholder="English" autocomplete="off">
+          <div class="row" style="justify-content:flex-start;margin-top:1rem"><button class="sec" id="clearKey">Remove saved key</button><button class="sec" id="turnOff">Turn assistant off</button></div>
+        </details>
+        <div class="row" style="justify-content:flex-start;margin-top:1.2rem"><button id="test">Check it works</button></div>
+        <div id="testMsg" style="margin-top:.8rem"></div>
+      </div></div>
+    <div class="card" id="conn"></div>`;
+
+  let a = await api("/settings/ai").catch((e) => { $("#aiStatus").innerHTML = banner("err", "⚠️", esc(friendly(e))); return null; });
+  if (!a) return;
+  let keyDirty = false, chosen = PROVIDERS.find((p) => a.provider !== "none" && p.provider === a.provider && p.base_url === a.base_url)?.id || (a.provider !== "none" ? "custom" : "");
+  const state = (t) => { $("#saveState") && ($("#saveState").textContent = t); };
+  const status = () => $("#aiStatus") && ($("#aiStatus").innerHTML = a.ready ? banner("ok", "✅", `<b>On.</b> Using ${esc(a.model)}.`) : banner("info", "ℹ️", "<b>Off.</b> Meetings still get a full conversation, but no short notes or answers."));
+  const fill = () => {
+    ["base_url", "model", "summary_language"].forEach((f) => { if (document.activeElement !== $("#" + f)) $("#" + f).value = a[f] || ""; });
+    $("#keyHint").textContent = a.has_key ? `(saved key ends in ${a.key_hint.replace("…", "")})` : "";
+    status();
+  };
+  const drawProviders = () => {
+    $("#prov").innerHTML = PROVIDERS.map((p) => `<button data-id="${p.id}" class="${chosen === p.id ? "on" : ""}" aria-pressed="${chosen === p.id}">${p.name}<small>${p.note}</small></button>`).join("");
+    document.querySelectorAll("#prov button").forEach((b) => (b.onclick = () => {
+      const p = PROVIDERS.find((x) => x.id === b.dataset.id); chosen = p.id;
+      a = { ...a, provider: p.provider, base_url: p.base_url || a.base_url }; $("#base_url").value = a.base_url;
+      drawProviders(); $("#aiForm").classList.remove("hidden"); save(); save.flush(); $("#api_key").focus();
+    }));
+  };
+  const save = debounce(async (extra = {}) => {
+    const body = { provider: a.provider === "none" && chosen ? PROVIDERS.find((p) => p.id === chosen).provider : a.provider,
+      base_url: $("#base_url").value, model: $("#model").value, summary_language: $("#summary_language").value, ...extra };
+    if (keyDirty) body.api_key = $("#api_key").value;
+    state("Saving…");
+    try {
+      a = await api("/settings/ai", { method: "PUT", body: JSON.stringify(body) });
+      if (keyDirty) { $("#api_key").value = ""; keyDirty = false; }
+      fill(); state("✓ Saved");
+    } catch (e) { state("⚠️ " + friendly(e)); }
+  }, 800);
+
+  drawProviders(); fill();
+  if (chosen) $("#aiForm").classList.remove("hidden");
+  ["base_url", "model", "summary_language"].forEach((f) => $("#" + f).addEventListener("input", () => { state("Typing…"); save(); }));
+  $("#api_key").addEventListener("input", () => { keyDirty = true; state("Typing…"); save(); });
+  $("#clearKey").onclick = () => { keyDirty = true; $("#api_key").value = ""; save(); save.flush(); };
+  $("#turnOff").onclick = () => { chosen = ""; drawProviders(); save({ provider: "none" }); save.flush(); };
+  $("#test").onclick = async () => {
+    save.flush();
+    $("#testMsg").innerHTML = banner("info", "spin", "Checking…");
+    await new Promise((r) => setTimeout(r, 400));
+    const r = await api("/settings/ai/test", { method: "POST" }).catch((e) => ({ ok: false, error: friendly(e) }));
+    $("#testMsg").innerHTML = r.ok ? banner("ok", "✅", "<b>It works!</b> The assistant is ready.")
+      : banner("err", "⚠️", `<b>That didn't work.</b> Check the key and model name.<br><span class="small muted">${esc(r.error)}</span>`);
+  };
+  window.addEventListener("hashchange", save.flush, { once: true });
+
+  const c = await api("/settings/connector").catch(() => ({ enabled: false }));
+  $("#conn").innerHTML = `<h2>🔗 Use your notes in Claude or ChatGPT</h2>` + (c.enabled ? `
+    <p class="muted">Then you can ask Claude or ChatGPT about your meetings directly.</p>
+    <p><b>Your private link</b> (don't share it: anyone with it can read your notes)</p>
+    <code class="url">${esc(c.url)}</code><button class="sec" id="cCopy">📋 Copy link</button>
+    <details style="margin-top:1rem"><summary>How to add it to Claude</summary><ol class="steps">
+      <li>Open Claude and go to <b>Customize → Connectors</b>.</li><li>Click <b>+</b>, then <b>Add custom connector</b>.</li>
+      <li>Give it the name <b>Memo</b> and paste the link. Click <b>Add</b>.</li><li>In a chat, turn on Memo from the <b>+</b> menu and ask about your meetings.</li></ol></details>
+    <details><summary>How to add it to ChatGPT</summary><ol class="steps">
+      <li>In ChatGPT settings, turn on <b>Developer mode</b>.</li><li>Create a new app, paste the link, and choose <b>No authentication</b>.</li>
+      <li>In a chat, pick Memo and ask about your meetings.</li></ol></details>`
+    : `<p class="muted">Switched off. To turn it on, set <code>MCP_TOKEN</code> in the server's .env file and restart.</p>`);
+  if (c.enabled) $("#cCopy").onclick = async () => { await navigator.clipboard.writeText(c.url); $("#cCopy").textContent = "✓ Copied"; };
+}
+
+boot();
+</script>
+</body>
+</html>

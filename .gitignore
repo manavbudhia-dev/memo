@@ -1,0 +1,10 @@
+.env
+data/
+caddy_data/
+caddy_config/
+__pycache__/
+.pytest_cache/
+node_modules/
+*.key
+*.pem
+memo-deploy*

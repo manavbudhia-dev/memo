@@ -1,0 +1,9 @@
+fastapi==0.115.*
+uvicorn[standard]==0.32.*
+python-multipart==0.0.*
+httpx==0.28.*
+faster-whisper==1.2.1
+google-auth==2.63.*
+requests==2.*
+PyJWT==2.15.*
+mcp==2.3.*
