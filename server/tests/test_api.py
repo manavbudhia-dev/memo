@@ -132,6 +132,10 @@ def test_mcp_connector(client):
     assert "Send proposal" in json.loads(res["content"][0]["text"])["text"]
 
 
+def test_privacy_page(client):
+    assert "privacy policy" in client.get("/privacy").text.lower()
+
+
 def test_dashboard_served(client):
     r = client.get("/")
     assert r.status_code == 200 and "accounts.google.com/gsi/client" in r.text

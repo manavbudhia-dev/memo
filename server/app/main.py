@@ -67,6 +67,11 @@ def dashboard() -> FileResponse:
     return FileResponse(os.path.join(STATIC, "index.html"), headers={"Cache-Control": "no-cache"})
 
 
+@api.get("/privacy")
+def privacy() -> FileResponse:
+    return FileResponse(os.path.join(STATIC, "privacy.html"))
+
+
 # ---------------------------------------------------------------- login
 @api.get("/auth/config")
 def auth_config() -> dict:
