@@ -4,7 +4,8 @@ Self-hosted meeting notes for a wearable recorder (XIAO nRF52840 pendant with Om
 
 | Folder | What |
 |---|---|
-| `server/` | FastAPI server: Whisper transcription, AI summaries, web dashboard, Google login, Claude/ChatGPT connector (MCP). Setup: [`server/README.md`](server/README.md) |
+| `server/` | FastAPI server: Whisper transcription, AI summaries, web dashboard, Google login, team, Claude/ChatGPT connector (MCP). Setup: [`server/README.md`](server/README.md) |
+| `app/` | Android app (Expo): record with the phone or the pendant, background sync, meetings, Ask AI, to-dos. [`app/README.md`](app/README.md) |
 
 Live at **https://memo.zealcoder.in**.
 

@@ -104,7 +104,8 @@ def auth_me(user: dict = User) -> dict:
 # ---------------------------------------------------------------- meetings
 @api.post("/upload")
 async def upload(file: UploadFile = File(...), source: str = "api", workspace: str = "", title: str = "",
-                 user: dict = User) -> dict:
+                 recorded_at: int = 0, user: dict = User) -> dict:
+    """recorded_at: unix time the recording started (pendant / phone), so meetings sort by when they happened."""
     ext = os.path.splitext(file.filename or "")[1].lower()
     if ext not in ALLOWED_EXT:
         raise HTTPException(400, f"unsupported file type {ext or '(none)'}")
@@ -119,7 +120,12 @@ async def upload(file: UploadFile = File(...), source: str = "api", workspace: s
                 os.remove(dest)
                 raise HTTPException(413, f"file larger than {config.MAX_UPLOAD_MB} MB")
             out.write(chunk)
-    mid = db.add(source[:20], dest, None, owner=_owner(user), workspace=workspace[:40], title=title[:120])
+    created = None
+    if 1_500_000_000 < recorded_at < time.time() + 86400:
+        from datetime import datetime, timezone
+
+        created = datetime.fromtimestamp(recorded_at, timezone.utc).isoformat(timespec="seconds")
+    mid = db.add(source[:20], dest, None, owner=_owner(user), workspace=workspace[:40], title=title[:120], created_at=created)
     worker.enqueue(mid)
     return {"id": mid, "status": "queued"}
 
@@ -348,6 +354,49 @@ def sync(request: Request, response: Response, user: dict = User):
     response.headers["Cache-Control"] = "no-cache"
     return {"ai": ai_settings.public(s), "user": {k: user[k] for k in ("email", "name", "picture")},
             "connector": bool(config.MCP_TOKEN)}
+
+
+# ---------------------------------------------------------------- team (admins)
+class MemberIn(BaseModel):
+    email: str = Field(max_length=254)
+    role: str = "member"
+
+
+@api.get("/team")
+def get_team(user: dict = User) -> dict:
+    from . import team
+
+    auth.require_admin(user)
+    return {"members": team.members()}
+
+
+@api.post("/team")
+def add_member(body: MemberIn, user: dict = User) -> dict:
+    from . import team
+
+    auth.require_admin(user)
+    try:
+        team.add(body.email, body.role, user["email"])
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    log.info("team: %s added %s as %s", user["email"], body.email, body.role)
+    return {"members": team.members()}
+
+
+@api.delete("/team/{email}")
+def remove_member(email: str, user: dict = User) -> dict:
+    from . import team
+
+    auth.require_admin(user)
+    email = email.lower()
+    if email == user["email"]:
+        raise HTTPException(400, "You can't remove yourself.")
+    if email in config.ALLOWED_EMAILS or email in (config.ADMIN_EMAILS or config.ALLOWED_EMAILS):
+        raise HTTPException(400, "This person is set in the server's .env file (ALLOWED_EMAILS / ADMIN_EMAILS); change it there.")
+    if not team.remove(email):
+        raise HTTPException(404, "Not on the team.")
+    log.info("team: %s removed %s", user["email"], email)
+    return {"members": team.members()}
 
 
 @api.get("/settings/connector")

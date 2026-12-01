@@ -129,6 +129,12 @@ Google login ke liye HTTPS zaroori hai. `docker-compose.yml` mein **Caddy** hai 
    - Iska client ID kahin daalna nahi hai; bas bana hona chahiye.
 5. `docker compose up -d` → `https://memo.zealcoder.in` kholo → **Sign in with Google**.
 
+## Team ke log jodna
+
+Dashboard → **Settings → Team** → email daalo → **Add**. Wahan se invite message copy karke bhej do. Hatane ke liye 🗑. `.env` badalne ki zaroorat nahi.
+
+Google login ke liye Google Cloud mein app **Production** mein publish honi chahiye (Google Auth Platform → Audience → Publish app). Memo sirf email, naam aur photo maangta hai, isliye Google review nahi maangta. Test users list ki zaroorat nahi rehti; andar sirf Team wale hi aa sakte hain.
+
 ## Step 9 — Notes ko Claude / ChatGPT mein use karna
 
 Server ek connector (MCP) deta hai. Dashboard → **Settings** mein poora URL dikhega: `https://memo.zealcoder.in/mcp/<MCP_TOKEN>`. Ye URL password jaisa hai, kisi ko mat dena.

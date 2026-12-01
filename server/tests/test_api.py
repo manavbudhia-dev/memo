@@ -187,3 +187,31 @@ def test_audio_served(client):
     mid = r.json()["id"]
     a = client.get(f"/meetings/{mid}/audio", headers=KEY)
     assert a.status_code == 200 and a.headers["content-type"] == "audio/wav" and a.content.startswith(b"RIFF")
+
+
+def test_team_add_login_remove(client, monkeypatch):
+    admin = {"Authorization": "Bearer " + login(client, monkeypatch, "me@gmail.com").json()["token"]}
+    client.cookies.clear()
+    assert login(client, monkeypatch, "new@school.org").status_code == 403
+    r = client.post("/team", headers=admin, json={"email": "New@School.org", "role": "member"})
+    assert r.status_code == 200 and any(m["email"] == "new@school.org" and m["source"] == "team" for m in r.json()["members"])
+    assert client.post("/team", headers=admin, json={"email": "not-an-email"}).status_code == 400
+    r = login(client, monkeypatch, "new@school.org")
+    assert r.status_code == 200 and r.json()["user"]["is_admin"] is False
+    member = {"Authorization": "Bearer " + r.json()["token"]}
+    client.cookies.clear()
+    assert client.get("/meetings", headers=member).status_code == 200
+    assert client.get("/team", headers=member).status_code == 403
+    assert client.delete("/team/me@gmail.com", headers=admin).status_code == 400   # self / .env owner
+    assert client.delete("/team/new@school.org", headers=admin).status_code == 200
+    assert client.get("/meetings", headers=member).status_code == 401              # removed -> signed out
+    # promoting to admin works
+    client.post("/team", headers=admin, json={"email": "boss@school.org", "role": "admin"})
+    assert login(client, monkeypatch, "boss@school.org").json()["user"]["is_admin"] is True
+    client.cookies.clear()
+
+
+def test_upload_recorded_at(client):
+    r = client.post("/upload?source=pendant&recorded_at=1764500000", headers=KEY, files={"file": ("p.wav", b"RIFFxxxxWAVE", "audio/wav")})
+    m = client.get(f"/meetings/{r.json()['id']}", headers=KEY).json()
+    assert m["created_at"].startswith("2025-11-30T10:53") and m["source"] == "pendant"

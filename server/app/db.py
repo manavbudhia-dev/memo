@@ -72,6 +72,11 @@ def set_setting(key: str, value) -> None:
                   "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, json.dumps(value)))
 
 
+def last_logins() -> dict:
+    with _conn() as c:
+        return {r["email"]: r["last_login"] for r in c.execute("SELECT email, last_login FROM users")}
+
+
 def touch_user(email: str, name: str, picture: str) -> None:
     now = datetime.now(timezone.utc).isoformat(timespec="seconds")
     with _lock, _conn() as c:
@@ -81,8 +86,9 @@ def touch_user(email: str, name: str, picture: str) -> None:
 
 
 def add(source: str, audio_path: str, notify_chat_id: str | None, owner: str | None = None,
-        workspace: str | None = None, title: str | None = None, transcript: str | None = None) -> int:
-    now = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        workspace: str | None = None, title: str | None = None, transcript: str | None = None,
+        created_at: str | None = None) -> int:
+    now = created_at or datetime.now(timezone.utc).isoformat(timespec="seconds")
     with _lock, _conn() as c:
         cur = c.execute(
             "INSERT INTO meetings (created_at, source, audio_path, status, notify_chat_id, owner, workspace, "

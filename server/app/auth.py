@@ -15,7 +15,7 @@ import time
 import jwt
 from fastapi import Header, HTTPException, Request
 
-from . import config
+from . import config, team
 
 COOKIE = "memo_session"
 ALG = "HS256"
@@ -39,8 +39,8 @@ def check_allowed(claims: dict) -> dict:
     email = (claims.get("email") or "").lower()
     if not email or not claims.get("email_verified"):
         raise HTTPException(401, "Google account has no verified email")
-    if email not in config.ALLOWED_EMAILS:
-        raise HTTPException(403, f"{email} is not allowed. Add it to ALLOWED_EMAILS on the server.")
+    if not team.allowed(email):
+        raise HTTPException(403, f"{email} is not on the team yet. Ask an admin to add it on the dashboard (Settings → Team).")
     return {"email": email, "name": claims.get("name") or email, "picture": claims.get("picture") or ""}
 
 
@@ -61,14 +61,14 @@ def _decode(token: str) -> dict | None:
     except jwt.PyJWTError:
         return None
     email = p.get("sub", "")
-    if email not in config.ALLOWED_EMAILS:     # removed from the list -> logged out
+    if not team.allowed(email):     # removed from the team -> logged out
         return None
     return {"email": email, "name": p.get("name", email), "picture": p.get("picture", ""), "via": "google",
             "is_admin": is_admin(email)}
 
 
 def is_admin(email: str) -> bool:
-    return email in (config.ADMIN_EMAILS or config.ALLOWED_EMAILS)
+    return team.is_admin(email)
 
 
 def require_admin(user: dict) -> None:
