@@ -1,0 +1,56 @@
+{
+  "expo": {
+    "name": "Memo",
+    "slug": "memo-app",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.manavbudhia.memo"
+    },
+    "android": {
+      "package": "dev.manavbudhia.memo",
+      "adaptiveIcon": {
+        "backgroundColor": "#6A47F0",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 2
+    },
+    "plugins": [
+      [
+        "react-native-ble-plx",
+        {
+          "isBackgroundEnabled": true,
+          "modes": [
+            "central"
+          ],
+          "neverForLocation": true,
+          "bluetoothAlwaysPermission": "Memo uses Bluetooth to connect to your recording pendant."
+        }
+      ],
+      "expo-notifications",
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Memo uses the microphone to record meetings.",
+          "enableBackgroundRecording": true
+        }
+      ],
+      "./plugins/withBackgroundSync"
+    ]
+  }
+}

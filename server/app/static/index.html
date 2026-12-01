@@ -1079,6 +1079,38 @@ async function Settings() {
   if (me.is_admin) AdminSettings();
 }
 
+async function drawTeam() {
+  const box = $("#team"); if (!box) return;
+  let data;
+  try { data = await api("/team"); } catch (e) { box.innerHTML = `<p class="muted">${esc(friendly(e))}</p>`; return; }
+  const invite = `Memo par aapko add kiya gaya hai. ${location.origin} kholo aur apne Google account se login karo. Android app ke liye bhi wahi Google account use karna.`;
+  const ago = (iso) => (iso ? "Last seen " + when(iso) : "Hasn't signed in yet");
+  box.innerHTML = `<div class="sh"><span class="icb">${ic("users")}</span><div><h3>Team</h3><p>People who can sign in. Members see meetings and to-dos; admins can also change these settings.</p></div></div>
+    <form class="row" id="tadd" style="gap:.7rem;flex-wrap:wrap;margin-bottom:1rem">
+      <input class="field" id="temail" type="email" placeholder="name@gmail.com" aria-label="Email address" style="flex:2;min-width:14rem" required>
+      <select class="field" id="trole" aria-label="Role" style="flex:0 0 9rem"><option value="member">Member</option><option value="admin">Admin</option></select>
+      <button class="btn primary">${ic("plus")}Add</button></form>
+    <div id="tmsg"></div>
+    <div class="card list" style="box-shadow:none">${data.members.map((m) => `<div class="task" style="padding:.9rem 1.1rem">
+        <span class="avatar" style="width:2.4rem;height:2.4rem;font-size:1rem">${esc(m.email[0].toUpperCase())}</span>
+        <div style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis">${esc(m.email)}</b>
+          <span class="muted small">${m.role === "admin" ? "Admin" : "Member"} · ${ago(m.last_login)}${m.source === "env" ? " · set in .env" : ""}</span></div>
+        ${m.source === "team" && m.email !== me.email ? `<button class="more" data-rm="${esc(m.email)}" aria-label="Remove ${esc(m.email)}">${ic("trash")}</button>` : ""}</div>`).join("")}</div>
+    <details class="acc"><summary>${ic("chev", "chev")}Message to send new members<span class="end">${ic("chev")}</span></summary>
+      <div style="padding:0 1.1rem 1.1rem"><p style="margin-top:0" id="tinv">${esc(invite)}</p><button class="btn line" id="tcopy">${ic("copy")}Copy message</button></div></details>`;
+  $("#tadd").onsubmit = async (e) => {
+    e.preventDefault();
+    try { await api("/team", { method: "POST", body: JSON.stringify({ email: $("#temail").value, role: $("#trole").value }) }); toast("Added. Send them the message below."); drawTeam(); }
+    catch (err) { $("#tmsg").innerHTML = `<div class="banner red" style="padding:.8rem 1rem"><div>${esc(friendly(err))}</div></div>`; }
+  };
+  $$("[data-rm]", box).forEach((b) => (b.onclick = () => modal(`<h3>Remove ${esc(b.dataset.rm)}?</h3><p class="muted">They will be signed out and can't sign in again until you add them back. Their meetings stay.</p>
+      <div class="row" style="justify-content:flex-end;margin-top:1.2rem"><button class="btn line" data-x>Cancel</button><button class="btn danger" data-ok>${ic("trash")}Remove</button></div>`, (bg, close) => {
+      $("[data-x]", bg).onclick = close;
+      $("[data-ok]", bg).onclick = async () => { try { await api(`/team/${encodeURIComponent(b.dataset.rm)}`, { method: "DELETE" }); close(); toast("Removed"); drawTeam(); } catch (err) { toast(friendly(err)); } };
+    })));
+  $("#tcopy").onclick = async () => { await navigator.clipboard.writeText(invite); toast("Message copied"); };
+}
+
 function drawWsEdit() {
   const colors = ["purple", "blue", "green", "orange", "pink", "teal", "red", "gray"];
   $("#wsEdit").innerHTML = workspaces.map((w, i) => `<div class="row" style="gap:.7rem;margin-bottom:.6rem">
@@ -1112,7 +1144,9 @@ async function AdminSettings() {
           <div class="row" style="margin-top:1rem;flex-wrap:wrap"><button class="btn line" id="clearKey">Remove saved key</button><button class="btn danger" id="turnOff">Turn assistant off</button></div></div></details>
         <div class="row" style="margin-top:1.2rem;gap:1rem;flex-wrap:wrap"><button class="btn primary" id="test">${ic("check")}Check it works</button><span id="saveState" class="muted" role="status"></span></div>
         <div id="testMsg" style="margin-top:1rem"></div></div></section>
+    <section class="card set" id="team"></section>
     <section class="card set" id="conn"></section>`;
+  drawTeam();
   let a = await api("/settings/ai").catch((e) => { $("#aiStatus").innerHTML = `<div class="banner red"><div>${esc(friendly(e))}</div></div>`; return null; });
   if (!a) return;
   let keyDirty = false;
